@@ -30,6 +30,9 @@ def test_create_target_start_and_cancel_run() -> None:
     run = client.post(f"/api/v1/targets/{target['id']}/runs", json={}).json()
     assert run["status"] == "queued"
     assert client.get("/api/v1/runs").json()[0]["id"] == run["id"]
+    assert client.get("/api/v1/projects").json()[0]["id"] == project["id"]
+    assert client.get("/api/v1/targets").json()[0]["id"] == target["id"]
+    assert client.get("/frontend/").status_code == 200
     cancelled = client.post(f"/api/v1/runs/{run['id']}/cancel").json()
     assert cancelled["status"] == "cancelling"
     app.dependency_overrides.clear()

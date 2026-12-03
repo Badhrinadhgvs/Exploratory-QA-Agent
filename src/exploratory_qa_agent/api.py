@@ -1,8 +1,11 @@
 """FastAPI control plane. It never performs browser work in request handlers."""
 
 from datetime import UTC, datetime
+from pathlib import Path
 
-from fastapi import Depends, FastAPI, HTTPException, Response, status
+from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi.responses import RedirectResponse
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -23,6 +26,13 @@ def not_found(resource: str) -> HTTPException:
 def create_app() -> FastAPI:
     app = FastAPI(title=settings.api_title, version="0.1.0")
 
+    frontend_dir = Path(__file__).resolve().parents[2] / "frontend"
+
+    @app.get("/", include_in_schema=False)
+    def frontend() -> RedirectResponse:
+        """Open the integrated browser workspace."""
+        return RedirectResponse(url="/frontend/")
+
     @app.get("/health")
     def health() -> dict:
         return {"status": "ok"}
@@ -35,6 +45,13 @@ def create_app() -> FastAPI:
         session.add(project)
         session.commit()
         return {"id": project.id, "name": project.name}
+
+    @app.get("/api/v1/projects")
+    def list_projects(session: Session = Depends(get_session)) -> list[dict]:
+        return [
+            {"id": project.id, "name": project.name, "owner_id": project.owner_id}
+            for project in session.scalars(select(Project).order_by(Project.name))
+        ]
 
     @app.post("/api/v1/projects/{project_id}/targets", status_code=status.HTTP_201_CREATED)
     def create_target(project_id: str, payload: TargetCreate, session: Session = Depends(get_session)) -> dict:
@@ -55,6 +72,24 @@ def create_app() -> FastAPI:
         policy = dict(target.policy)
         policy.pop("test_account_secret_ref", None)
         return {"id": target.id, "project_id": target.project_id, "name": target.name, "base_url": target.base_url, "policy": policy}
+
+    @app.get("/api/v1/targets")
+    def list_targets(session: Session = Depends(get_session)) -> list[dict]:
+        """Return safe target summaries for the browser workspace."""
+        targets = session.scalars(select(Target).order_by(Target.name))
+        result = []
+        for target in targets:
+            policy = dict(target.policy)
+            policy.pop("test_account_secret_ref", None)
+            result.append({
+                "id": target.id,
+                "project_id": target.project_id,
+                "name": target.name,
+                "base_url": target.base_url,
+                "status": target.status,
+                "policy": policy,
+            })
+        return result
 
     @app.post("/api/v1/targets/{target_id}/runs", status_code=status.HTTP_202_ACCEPTED, response_model=RunRead)
     def start_run(target_id: str, payload: RunCreate, session: Session = Depends(get_session)) -> Run:
@@ -126,6 +161,7 @@ def create_app() -> FastAPI:
         session.commit()
         return {"id": review.id, "finding_id": finding.id, "status": finding.status, "version": finding.version}
 
+    app.mount("/frontend", StaticFiles(directory=frontend_dir, html=True), name="frontend")
     return app
 
 

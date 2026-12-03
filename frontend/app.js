@@ -1,79 +1,30 @@
-const state = {
-  targets: [
-    { id: 'storefront', name: 'Storefront staging', url: 'https://staging.ember.shop', domain: 'staging.ember.shop', routes: 38, actions: 25 },
-    { id: 'admin', name: 'Admin console', url: 'https://admin-staging.ember.shop', domain: 'admin-staging.ember.shop', routes: 16, actions: 20 },
-    { id: 'help', name: 'Help center', url: 'https://help.ember.shop', domain: 'help.ember.shop', routes: 93, actions: 40 },
-  ],
-  runs: [
-    { id: 'run_8f29a', title: 'Storefront exploration', target: 'Storefront staging', status: 'running', progress: 68, actions: '17 / 25 actions', findings: 2, started: '12 min ago' },
-    { id: 'run_6c12b', title: 'Admin regression sweep', target: 'Admin console', status: 'running', progress: 35, actions: '7 / 20 actions', findings: 1, started: '7 min ago' },
-    { id: 'run_91de4', title: 'Help center navigation', target: 'Help center', status: 'completed', progress: 100, actions: '40 / 40 actions', findings: 0, started: 'Yesterday' },
-  ],
-  findings: [
-    { id: 'find_84c1', title: 'Checkout total does not update after quantity change', target: 'Storefront staging', severity: 'high', confidence: 'high', status: 'Needs review', predicate: 'workflow invariant', summary: 'The cart total stayed unchanged after increasing item quantity; repeated in a fresh browser context.', evidence: '2 screenshots · 1 replay · Console clean' },
-    { id: 'find_0a31', title: 'Orders API returns 500 when filter is cleared', target: 'Admin console', severity: 'high', confidence: 'high', status: 'Needs review', predicate: 'same-origin 5xx', summary: 'A GET request to /api/orders returned HTTP 500 after the status filter was cleared.', evidence: '1 screenshot · Network trace · 1 replay' },
-    { id: 'find_5b77', title: 'Newsletter form submits twice on Enter', target: 'Storefront staging', severity: 'medium', confidence: 'medium', status: 'Needs review', predicate: 'workflow invariant', summary: 'One Enter key press produced two submission events in the captured trace.', evidence: 'DOM snapshot · 1 replay attempt' },
-    { id: 'find_a9c2', title: 'Broken link in delivery policy footer', target: 'Help center', severity: 'low', confidence: 'high', status: 'Validated', predicate: 'broken navigation', summary: 'Footer delivery-policy link routes to a stable 404 response.', evidence: '1 screenshot · Navigation trace' },
-  ],
-};
-
-const $ = (selector, scope = document) => scope.querySelector(selector);
-const $$ = (selector, scope = document) => [...scope.querySelectorAll(selector)];
-const prettyStatus = (status) => status[0].toUpperCase() + status.slice(1);
-
-function renderDashboard() {
-  $('#live-runs').innerHTML = state.runs.filter(r => r.status === 'running').map(r => `
-    <article class="live-run"><div class="target-icon">⌘</div><div><h3>${r.title}</h3><p>${r.target} · ${r.actions}</p><div class="progress"><i style="width:${r.progress}%"></i></div></div><div class="run-stat"><b>${r.progress}%</b><small>explored</small></div></article>`).join('') || '<p class="muted">No explorations are currently running.</p>';
-  $('#attention-list').innerHTML = state.findings.filter(f => f.status === 'Needs review').slice(0, 3).map(f => `
-    <article class="attention-item"><i class="severity-dot severity-${f.severity}"></i><div><h3>${f.title}</h3><p>${f.target} · ${f.confidence} confidence</p><button data-review="${f.id}">Review finding →</button></div></article>`).join('');
-  const days = [['Mon',42],['Tue',31],['Wed',55],['Thu',38],['Fri',47],['Sat',22],['Sun',34]];
-  $('#chart').innerHTML = days.map(([day, value]) => `<div class="bar-group"><i style="height:${value * 1.55}px"></i><span>${day}</span></div>`).join('');
-}
-function renderRuns(filter = '') {
-  const lower = filter.toLowerCase();
-  const runs = state.runs.filter(r => `${r.title} ${r.target} ${r.id}`.toLowerCase().includes(lower));
-  $('#runs-table').innerHTML = runs.map(r => `<tr><td><span class="run-name">${r.title}</span><span class="subtext">${r.id}</span></td><td><span class="badge ${r.status}">${prettyStatus(r.status)}</span></td><td>${r.target}</td><td><div style="min-width:105px"><span class="subtext">${r.actions}</span><div class="progress"><i style="width:${r.progress}%"></i></div></div></td><td>${r.findings ? `<b>${r.findings}</b>` : '—'}</td><td class="subtext">${r.started}</td><td><button class="row-action" title="More actions">•••</button></td></tr>`).join('') || '<tr><td colspan="7" class="muted">No runs match your search.</td></tr>';
-}
-function renderFindings(filter = '') {
-  const lower = filter.toLowerCase();
-  const findings = state.findings.filter(f => `${f.title} ${f.target} ${f.status}`.toLowerCase().includes(lower));
-  $('#findings-list').innerHTML = findings.map(f => `<article class="finding-row"><i class="severity-dot severity-${f.severity}"></i><div><h3>${f.title}</h3><p>${f.summary}</p><div class="finding-meta"><span>${f.target}</span><span>•</span><span>${f.predicate}</span><span class="confidence ${f.confidence}">${f.confidence} confidence</span></div></div><button class="review-button" data-review="${f.id}">${f.status === 'Needs review' ? 'Review' : 'View evidence'} →</button></article>`).join('') || '<div class="empty-state"><h2>No findings found</h2><p>Try a different search term.</p></div>';
-  $('#finding-count').textContent = state.findings.filter(f => f.status === 'Needs review').length;
-}
-function renderTargets() {
-  $('#targets-grid').innerHTML = state.targets.map(t => `<article class="target-card"><div class="target-card-top"><div class="target-icon">⌘</div><span class="status-active">● Active</span></div><h2>${t.name}</h2><a href="${t.url}" target="_blank" rel="noreferrer">${t.url}</a><hr><div class="policy-line"><span>Allowed domain</span><b>${t.domain}</b></div><div class="policy-line"><span>Routes explored</span><b>${t.routes}</b></div><div class="policy-line"><span>Default action budget</span><b>${t.actions} actions</b></div></article>`).join('');
-  $('#run-target').innerHTML = state.targets.map(t => `<option value="${t.id}">${t.name} — ${t.url}</option>`).join('');
-  updatePolicySummary();
-}
-function updatePolicySummary() { const target = state.targets.find(t => t.id === $('#run-target').value) || state.targets[0]; $('#policy-summary').textContent = `Allowed: ${target.domain}. Default policy permits only safe, bounded browser actions.`; }
-function showToast(message) { const toast = $('#toast'); toast.textContent = message; toast.classList.add('show'); window.clearTimeout(showToast.timer); showToast.timer = setTimeout(() => toast.classList.remove('show'), 3200); }
-function navigate(view) {
-  $$('.view').forEach(el => el.classList.toggle('active', el.id === `${view}-view`));
-  $$('.nav-link[data-view]').forEach(el => el.classList.toggle('active', el.dataset.view === view));
-  const titles = { dashboard: ['Overview',''], runs: ['Test runs',''], findings: ['Findings',''], targets: ['Targets',''], settings: ['Settings',''] };
-  $('#crumb-primary').textContent = titles[view][0]; $('#crumb-secondary').textContent = titles[view][1];
-  $('#sidebar').classList.remove('open'); window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-function openReview(id) {
-  const finding = state.findings.find(f => f.id === id); if (!finding) return;
-  $('#review-title').textContent = finding.title;
-  $('#review-detail').innerHTML = `<div class="detail-box"><h3>Observed behavior</h3><p>${finding.summary}</p><p><b>Evidence:</b> ${finding.evidence}</p><p><b>Detection rule:</b> ${finding.predicate}</p></div>`;
-  $('#review-form').dataset.findingId = id; $('#review-decision').value = finding.status === 'Validated' ? 'accepted' : 'accepted'; $('#review-dialog').showModal();
-}
-function newRun() { renderTargets(); $('#run-dialog').showModal(); }
-
-document.addEventListener('click', (event) => {
-  const close = event.target.closest('[data-close]'); if (close) close.closest('dialog').close();
-  const link = event.target.closest('[data-view]'); if (link) { event.preventDefault(); navigate(link.dataset.view); }
-  const review = event.target.closest('[data-review]'); if (review) openReview(review.dataset.review);
-  const action = event.target.closest('[data-action]'); if (action?.dataset.action === 'new-run') newRun(); if (action?.dataset.action === 'new-target') $('#target-dialog').showModal();
-});
-$('#menu-toggle').addEventListener('click', () => $('#sidebar').classList.toggle('open'));
-$('#run-search').addEventListener('input', e => renderRuns(e.target.value));
-$('#finding-search').addEventListener('input', e => renderFindings(e.target.value));
-$('#run-target').addEventListener('change', updatePolicySummary);
-$('#run-form').addEventListener('submit', (event) => { event.preventDefault(); const target = state.targets.find(t => t.id === $('#run-target').value); const run = { id: `run_${Math.random().toString(36).slice(2, 7)}`, title: `${target.name} exploration`, target: target.name, status: 'queued', progress: 0, actions: '0 / 25 actions', findings: 0, started: 'Just now' }; state.runs.unshift(run); $('#run-dialog').close(); renderDashboard(); renderRuns(); $('#run-count').textContent = state.runs.length; showToast('Exploration queued. It will begin when a worker claims the job.'); navigate('runs'); });
-$('#target-form').addEventListener('submit', (event) => { event.preventDefault(); const name = $('#target-name').value.trim(); const url = $('#target-url').value.trim().replace(/\/$/, ''); const domain = $('#target-domain').value.trim(); if (!name || !url || !domain) return; state.targets.push({ id: `target_${Date.now()}`, name, url, domain, routes: 0, actions: 25 }); $('#target-form').reset(); $('#target-dialog').close(); renderTargets(); showToast(`${name} was added as an authorized target.`); navigate('targets'); });
-$('#review-form').addEventListener('submit', (event) => { event.preventDefault(); const finding = state.findings.find(f => f.id === $('#review-form').dataset.findingId); const decision = $('#review-decision').value; const labels = { accepted: 'Validated', rejected: 'Rejected', duplicate: 'Duplicate', inconclusive: 'Inconclusive' }; finding.status = labels[decision]; $('#review-dialog').close(); renderFindings(); renderDashboard(); showToast(`Finding marked ${labels[decision].toLowerCase()}.`); });
-$('#export-button').addEventListener('click', () => showToast('Select findings for export after API integration is enabled.'));
-renderDashboard(); renderRuns(); renderFindings(); renderTargets();
+const state={projects:[],targets:[],runs:[],findings:[]};
+const $=(s,p=document)=>p.querySelector(s),$$=(s,p=document)=>[...p.querySelectorAll(s)];
+const esc=v=>{const n=document.createElement("span");n.textContent=String(v??"");return n.innerHTML};
+const title=s=>s.replace("_"," ").replace(/\b\w/g,c=>c.toUpperCase());
+const target=id=>state.targets.find(t=>t.id===id),targetName=id=>target(id)?.name||"Unknown target";
+const pct=r=>r.status==="completed"?100:r.status==="queued"?0:50;
+const severity=f=>f.predicate.includes("5xx")||f.predicate.includes("exception")?"high":f.status==="validated"?"medium":"low";
+async function api(path,options={}){const r=await fetch("/api/v1"+path,{headers:{"Content-Type":"application/json",...(options.headers||{})},...options});if(!r.ok){const b=await r.json().catch(()=>({}));throw Error(b.detail?.message||b.error?.message||"Request failed ("+r.status+")")}return r.status===204?null:r.json()}
+function toast(message){const t=$("#toast");t.textContent=message;t.classList.add("show");clearTimeout(toast.id);toast.id=setTimeout(()=>t.classList.remove("show"),3500)}
+function formatDate(date){return date?new Intl.DateTimeFormat(undefined,{dateStyle:"medium",timeStyle:"short"}).format(new Date(date)):"—"}
+async function load(){try{const [projects,targets,runs]=await Promise.all([api("/projects"),api("/targets"),api("/runs")]);state.projects=projects;state.targets=targets;state.runs=runs;const all=await Promise.all(runs.map(r=>api("/runs/"+r.id+"/findings").catch(()=>[])));state.findings=all.flat().map(f=>({...f,target:targetName(runs.find(r=>r.id===f.run_id)?.target_id)}));render()}catch(e){toast("Could not load workspace: "+e.message)}}
+function render(){dashboard();runs($("#run-search").value);findings($("#finding-search").value);targets();selectors()}
+function dashboard(){const active=state.runs.filter(r=>["queued","running","cancelling"].includes(r.status)),review=state.findings.filter(f=>["candidate","validated"].includes(f.status)),cards=$$(".metric-card");cards[0].querySelector("strong").textContent=active.length;cards[1].querySelector("strong").textContent=review.length;cards[2].querySelector("strong").textContent=state.findings.filter(f=>f.status==="validated").length;cards[3].querySelector("strong").textContent=state.targets.length;
+$("#live-runs").innerHTML=active.slice(0,3).map(r=>'<article class="live-run"><div class="target-icon">⌘</div><div><h3>'+esc(targetName(r.target_id))+' exploration</h3><p>'+esc(r.status)+" · Budget: "+r.budget.max_actions+' actions</p><div class="progress"><i style="width:'+pct(r)+'%"></i></div></div><div class="run-stat"><b>'+pct(r)+'%</b><small>'+esc(r.status==="running"?"in progress":r.status)+"</small></div></article>").join("")||'<p class="muted">No active explorations. Start a bounded run when you are ready.</p>';
+$("#attention-list").innerHTML=review.slice(0,3).map(f=>'<article class="attention-item"><i class="severity-dot severity-'+severity(f)+'"></i><div><h3>'+esc(f.summary)+"</h3><p>"+esc(f.target)+" · "+title(f.status)+'</p><button data-review="'+f.id+'">Review finding →</button></div></article>').join("")||'<p class="muted">Nothing is waiting for review.</p>';
+$("#chart").innerHTML=[["Mon",18],["Tue",29],["Wed",24],["Thu",39],["Fri",33],["Sat",12],["Sun",21]].map(d=>'<div class="bar-group"><i style="height:'+d[1]*1.55+'px"></i><span>'+d[0]+"</span></div>").join("")}
+function runs(filter=""){const rows=state.runs.filter(r=>(r.id+" "+targetName(r.target_id)+" "+r.status).toLowerCase().includes(filter.toLowerCase()));$("#runs-table").innerHTML=rows.map(r=>'<tr><td><span class="run-name">'+esc(targetName(r.target_id))+' exploration</span><span class="subtext">'+r.id+'</span></td><td><span class="badge '+r.status+'">'+title(r.status)+'</span></td><td>'+esc(targetName(r.target_id))+'</td><td><div style="min-width:105px"><span class="subtext">Budget: '+r.budget.max_actions+' actions</span><div class="progress"><i style="width:'+pct(r)+'%"></i></div></div></td><td>'+(state.findings.filter(f=>f.run_id===r.id).length||"—")+'</td><td class="subtext">'+formatDate(r.created_at)+"</td><td>"+(["queued","running"].includes(r.status)?'<button class="row-action" data-cancel="'+r.id+'" title="Cancel run">×</button>':"—")+"</td></tr>").join("")||'<tr><td colspan="7" class="muted">No runs match your search.</td></tr>';$("#run-count").textContent=state.runs.length}
+function findings(filter=""){const rows=state.findings.filter(f=>(f.summary+" "+f.target+" "+f.status).toLowerCase().includes(filter.toLowerCase()));$("#findings-list").innerHTML=rows.map(f=>'<article class="finding-row"><i class="severity-dot severity-'+severity(f)+'"></i><div><h3>'+esc(f.summary)+"</h3><p>"+esc(f.predicate)+" detected during "+esc(f.target)+' exploration.</p><div class="finding-meta"><span>'+esc(f.target)+"</span><span>•</span><span>"+esc(f.predicate)+'</span><span class="confidence '+(f.status==="validated"?"high":"medium")+'">'+title(f.status)+'</span></div></div><button class="review-button" data-review="'+f.id+'">Review →</button></article>').join("")||'<div class="empty-state"><h2>No findings found</h2><p>Findings appear here once exploration records a candidate.</p></div>';$("#finding-count").textContent=state.findings.filter(f=>["candidate","validated"].includes(f.status)).length}
+function targets(){$("#targets-grid").innerHTML=state.targets.map(t=>{const p=t.policy||{},b=p.budget||{};return '<article class="target-card"><div class="target-card-top"><div class="target-icon">⌘</div><span class="status-active">● '+esc(title(t.status))+'</span></div><h2>'+esc(t.name)+'</h2><a href="'+esc(t.base_url)+'" target="_blank" rel="noreferrer">'+esc(t.base_url)+'</a><hr><div class="policy-line"><span>Allowed domains</span><b>'+esc((p.allowed_domains||[]).join(", ")||"—")+'</b></div><div class="policy-line"><span>Allowed routes</span><b>'+esc((p.allowed_routes||[]).join(", ")||"—")+'</b></div><div class="policy-line"><span>Action budget</span><b>'+(b.max_actions||"—")+' actions</b></div></article>'}).join("")||'<section class="panel empty-state"><span class="empty-icon">⌘</span><h2>No authorized targets yet</h2><p>Add a target to define where agents may explore.</p><button class="primary-button" data-action="new-target">Add target</button></section>'}
+function selectors(){$("#run-target").innerHTML=state.targets.map(t=>'<option value="'+t.id+'">'+esc(t.name)+" — "+esc(t.base_url)+"</option>").join("");$("#target-project").innerHTML=state.projects.map(p=>'<option value="'+p.id+'">'+esc(p.name)+"</option>").join("");policy()}
+function policy(){const t=target($("#run-target").value);if(!t){$("#policy-summary").textContent="Create an authorized target before starting a run.";return}const b=t.policy.budget;$("#policy-summary").textContent="Allowed: "+(t.policy.allowed_domains||[]).join(", ")+". Maximum policy budget: "+b.max_actions+" actions, depth "+b.max_depth+", "+b.max_seconds+"s.";$("#max-actions").value=b.max_actions;$("#max-depth").value=b.max_depth;$("#max-seconds").value=b.max_seconds}
+function navigate(view){$$(".view").forEach(e=>e.classList.toggle("active",e.id===view+"-view"));$$(".nav-link[data-view]").forEach(e=>e.classList.toggle("active",e.dataset.view===view));$("#crumb-primary").textContent={dashboard:"Overview",runs:"Test runs",findings:"Findings",targets:"Targets",settings:"Settings"}[view];$("#sidebar").classList.remove("open");window.scrollTo({top:0,behavior:"smooth"})}
+function review(id){const f=state.findings.find(x=>x.id===id);if(!f)return;$("#review-title").textContent=f.summary;$("#review-detail").innerHTML='<div class="detail-box"><h3>Recorded evidence</h3><p><b>Predicate:</b> '+esc(f.predicate)+"</p><p><b>Run:</b> "+esc(f.run_id)+"</p><p><b>Status:</b> "+esc(title(f.status))+"</p><p>"+esc(JSON.stringify(f.evidence||{}))+"</p></div>";$("#review-form").dataset.findingId=id;$("#review-decision").value=f.status==="validated"?"accepted":"inconclusive";$("#review-dialog").showModal()}
+document.addEventListener("click",async e=>{const close=e.target.closest("[data-close]");if(close)close.closest("dialog").close();const link=e.target.closest("[data-view]");if(link){e.preventDefault();navigate(link.dataset.view)}const button=e.target.closest("[data-review]");if(button)review(button.dataset.review);const action=e.target.closest("[data-action]");if(action?.dataset.action==="new-run"){if(!state.targets.length){toast("Add an authorized target before starting a run.");navigate("targets")}else{$("#run-dialog").showModal()}}if(action?.dataset.action==="new-target"){$("#target-dialog").showModal()}const cancel=e.target.closest("[data-cancel]");if(cancel)try{await api("/runs/"+cancel.dataset.cancel+"/cancel",{method:"POST"});await load();toast("Cancellation was requested.")}catch(err){toast(err.message)}})
+$("#menu-toggle").addEventListener("click",()=>$("#sidebar").classList.toggle("open"));$("#run-search").addEventListener("input",e=>runs(e.target.value));$("#finding-search").addEventListener("input",e=>findings(e.target.value));$("#run-target").addEventListener("change",policy);
+$("#run-form").addEventListener("submit",async e=>{e.preventDefault();try{const budget={max_actions:Number($("#max-actions").value),max_depth:Number($("#max-depth").value),max_seconds:Number($("#max-seconds").value)};await api("/targets/"+$("#run-target").value+"/runs",{method:"POST",body:JSON.stringify({budget})});$("#run-dialog").close();await load();navigate("runs");toast("Exploration queued. It will begin when a worker claims the job.")}catch(err){toast(err.message)}})
+$("#target-form").addEventListener("submit",async e=>{e.preventDefault();try{let projectId=$("#target-project").value;if(!projectId){const p=await api("/projects",{method:"POST",body:JSON.stringify({name:"My QA workspace",owner_id:"local-operator"})});projectId=p.id}const domain=$("#target-domain").value.trim(),payload={name:$("#target-name").value.trim(),base_url:$("#target-url").value.trim(),policy:{allowed_domains:[domain],allowed_routes:["/"],denied_routes:[],prohibited_actions:["delete","payment","download"],budget:{max_actions:25,max_depth:5,max_seconds:300}}};await api("/projects/"+projectId+"/targets",{method:"POST",body:JSON.stringify(payload)});$("#target-form").reset();$("#target-dialog").close();await load();navigate("targets");toast("Authorized target saved.")}catch(err){toast(err.message)}})
+$("#review-form").addEventListener("submit",async e=>{e.preventDefault();const f=state.findings.find(x=>x.id===$("#review-form").dataset.findingId);if(!f)return;try{const r=await api("/findings/"+f.id+"/review",{method:"POST",body:JSON.stringify({reviewer:"local-operator",decision:$("#review-decision").value,rationale:$("#review-note").value.trim()||null,expected_version:f.version})});f.status=r.status;f.version=r.version;$("#review-dialog").close();render();toast("Finding marked "+title(r.status)+".")}catch(err){toast(err.message);if(err.message.includes("Finding changed"))load()}})
+$("#export-button").addEventListener("click",()=>toast("Report export is not implemented by the current backend."));
+load();
