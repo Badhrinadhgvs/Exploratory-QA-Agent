@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0b1020" />
+    <title>Scout — Exploratory QA</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" id="sidebar">
+        <a class="brand" href="#dashboard" aria-label="Scout home"><span class="brand-mark">S</span><span>scout<span class="brand-dot">.</span></span></a>
+        <div class="workspace-switcher"><span class="avatar small">ER</span><span><b>Ember Retail</b><small>Quality workspace</small></span><span class="chevron">⌄</span></div>
+        <nav aria-label="Main navigation">
+          <a class="nav-link active" href="#dashboard" data-view="dashboard"><span>▦</span> Overview</a>
+          <a class="nav-link" href="#runs" data-view="runs"><span>◉</span> Test runs <em id="run-count">3</em></a>
+          <a class="nav-link" href="#findings" data-view="findings"><span>◇</span> Findings <em id="finding-count">4</em></a>
+          <a class="nav-link" href="#targets" data-view="targets"><span>⌘</span> Targets</a>
+        </nav>
+        <div class="sidebar-foot">
+          <a class="nav-link" href="#settings" data-view="settings"><span>⚙</span> Settings</a>
+          <button class="profile" type="button"><span class="avatar">AK</span><span><b>Ava Khan</b><small>QA engineer</small></span><span>•••</span></button>
+        </div>
+      </aside>
+
+      <main>
+        <header class="topbar">
+          <button class="menu-button" id="menu-toggle" aria-label="Toggle menu">☰</button>
+          <div class="crumb"><span id="crumb-primary">Overview</span><span id="crumb-secondary"></span></div>
+          <div class="top-actions"><button class="icon-button" aria-label="Search">⌕</button><button class="icon-button notification" aria-label="Notifications">♢</button><button class="help-button">? <span>Help</span></button></div>
+        </header>
+
+        <section class="view active" id="dashboard-view">
+          <div class="page-heading"><div><p class="eyebrow">GOOD MORNING, AVA</p><h1>Quality at a glance</h1><p class="muted">Here’s what your exploration agents have uncovered.</p></div><button class="primary-button" data-action="new-run"><span>+</span> New test run</button></div>
+          <div class="metrics-grid">
+            <article class="metric-card"><div class="metric-icon purple">◉</div><div><span>ACTIVE RUNS</span><strong>2</strong><small class="positive">↑ 1 from yesterday</small></div></article>
+            <article class="metric-card"><div class="metric-icon amber">◇</div><div><span>NEEDS REVIEW</span><strong>3</strong><small>1 high confidence</small></div></article>
+            <article class="metric-card"><div class="metric-icon teal">✓</div><div><span>VALIDATED THIS WEEK</span><strong>12</strong><small class="positive">↑ 20% vs. last week</small></div></article>
+            <article class="metric-card"><div class="metric-icon blue">⌁</div><div><span>EXPLORED ROUTES</span><strong>147</strong><small>Across 6 targets</small></div></article>
+          </div>
+          <div class="dashboard-grid">
+            <section class="panel live-panel"><div class="panel-title"><div><p class="eyebrow">LIVE ACTIVITY</p><h2>Exploration in progress</h2></div><a href="#runs" data-view="runs">View all →</a></div><div id="live-runs"></div></section>
+            <section class="panel attention-panel"><div class="panel-title"><div><p class="eyebrow">TRIAGE QUEUE</p><h2>Needs your attention</h2></div><a href="#findings" data-view="findings">Review all →</a></div><div id="attention-list"></div></section>
+          </div>
+          <section class="panel coverage-panel"><div class="panel-title"><div><p class="eyebrow">WEEKLY COVERAGE</p><h2>Exploration activity</h2></div><div class="legend"><i></i> Routes explored</div></div><div class="chart-wrap"><div class="chart-y"><span>60</span><span>40</span><span>20</span><span>0</span></div><div class="chart" id="chart"></div></div></section>
+        </section>
+
+        <section class="view" id="runs-view">
+          <div class="page-heading"><div><p class="eyebrow">TEST RUNS</p><h1>Exploration runs</h1><p class="muted">Monitor exploration progress, budgets, and collected evidence.</p></div><button class="primary-button" data-action="new-run"><span>+</span> New test run</button></div>
+          <div class="filter-row"><div class="search"><span>⌕</span><input id="run-search" placeholder="Search test runs" /></div><button class="filter-button">Status <span>⌄</span></button><button class="filter-button">Target <span>⌄</span></button></div>
+          <section class="panel table-panel"><div class="table-wrap"><table><thead><tr><th>RUN</th><th>STATUS</th><th>TARGET</th><th>PROGRESS</th><th>FINDINGS</th><th>STARTED</th><th></th></tr></thead><tbody id="runs-table"></tbody></table></div></section>
+        </section>
+
+        <section class="view" id="findings-view">
+          <div class="page-heading"><div><p class="eyebrow">FINDINGS</p><h1>Evidence awaiting a decision</h1><p class="muted">Review validated evidence before it enters your team’s workflow.</p></div><button class="secondary-button" id="export-button">⇩ Export selected</button></div>
+          <div class="filter-row"><div class="search"><span>⌕</span><input id="finding-search" placeholder="Search findings" /></div><button class="filter-button">All statuses <span>⌄</span></button><button class="filter-button">Confidence <span>⌄</span></button></div>
+          <section class="panel findings-panel" id="findings-list"></section>
+        </section>
+
+        <section class="view" id="targets-view">
+          <div class="page-heading"><div><p class="eyebrow">AUTHORIZED SURFACES</p><h1>Your test targets</h1><p class="muted">Each target has an explicit boundary your agents will respect.</p></div><button class="primary-button" data-action="new-target"><span>+</span> Add target</button></div>
+          <section class="targets-grid" id="targets-grid"></section>
+        </section>
+
+        <section class="view" id="settings-view"><div class="page-heading"><div><p class="eyebrow">WORKSPACE</p><h1>Settings</h1><p class="muted">Workspace settings will be available when the API integration is enabled.</p></div></div><section class="panel empty-state"><span class="empty-icon">⚙</span><h2>Settings are on their way</h2><p>For now, configure your authorized targets directly from the Targets area.</p><button class="secondary-button" data-view="targets">Go to targets</button></section></section>
+      </main>
+    </div>
+
+    <dialog id="run-dialog" class="modal"><form id="run-form"><div class="modal-head"><div><p class="eyebrow">NEW EXPLORATION</p><h2>Start a test run</h2></div><button class="close" type="button" data-close aria-label="Close">×</button></div><p class="muted">Choose an authorized target and a bounded budget. Agents will only operate inside its safety policy.</p><label>Target<select id="run-target"></select></label><div class="form-grid"><label>Max actions<input type="number" value="25" min="1" max="10000" /></label><label>Max depth<input type="number" value="5" min="0" max="100" /></label><label>Max seconds<input type="number" value="300" min="5" max="86400" /></label></div><div class="policy-note"><span>✓</span><div><b>Safety boundary applied</b><p id="policy-summary"></p></div></div><div class="modal-actions"><button class="secondary-button" type="button" data-close>Cancel</button><button class="primary-button" id="start-run" type="submit">Start exploration →</button></div></form></dialog>
+    <dialog id="target-dialog" class="modal"><form id="target-form"><div class="modal-head"><div><p class="eyebrow">AUTHORIZED TARGET</p><h2>Add a target</h2></div><button class="close" type="button" data-close aria-label="Close">×</button></div><label>Target name<input id="target-name" placeholder="e.g. Storefront staging" required /></label><label>Starting URL<input id="target-url" type="url" placeholder="https://staging.example.com" required /></label><label>Allowed domain<input id="target-domain" placeholder="staging.example.com" required /></label><div class="modal-actions"><button class="secondary-button" type="button" data-close>Cancel</button><button class="primary-button" type="submit">Save target</button></div></form></dialog>
+    <dialog id="review-dialog" class="modal review-modal"><form id="review-form"><div class="modal-head"><div><p class="eyebrow">FINDING REVIEW</p><h2 id="review-title">Finding</h2></div><button class="close" type="button" data-close aria-label="Close">×</button></div><div id="review-detail"></div><label>Your decision<select id="review-decision"><option value="accepted">Accept finding</option><option value="rejected">Reject finding</option><option value="duplicate">Mark duplicate</option><option value="inconclusive">Mark inconclusive</option></select></label><label>Review note <span class="optional">optional</span><textarea id="review-note" rows="3" placeholder="Add context for your team"></textarea></label><div class="modal-actions"><button class="secondary-button" type="button" data-close>Cancel</button><button class="primary-button" id="submit-review" type="submit">Save decision</button></div></form></dialog>
+    <div class="toast" id="toast" role="status"></div>
+    <script src="app.js"></script>
+  </body>
+</html>
