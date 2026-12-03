@@ -1,0 +1,37 @@
+[project]
+name = "exploratory-qa-agent"
+version = "0.1.0"
+description = "Safe, evidence-driven exploratory testing for authorized web applications"
+readme = "README.md"
+authors = [
+    { name = "Badhrinadhgvs", email = "narayanacollage265@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "alembic>=1.14",
+    "fastapi>=0.115",
+    "pydantic>=2.10",
+    "pydantic-settings>=2.7",
+    "playwright>=1.50",
+    "sqlalchemy>=2.0",
+    "uvicorn[standard]>=0.34",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28",
+    "pytest>=8.3",
+    "pytest-cov>=6.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[project.scripts]
+exploratory-qa-agent = "exploratory_qa_agent:main"
+exploratory-qa-worker = "exploratory_qa_agent.worker:main"
+
+[build-system]
+requires = ["uv_build>=0.13.0,<0.14.0"]
+build-backend = "uv_build"
